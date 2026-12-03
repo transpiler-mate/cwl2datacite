@@ -28,6 +28,10 @@ DataCite Metadata Schema.
 DataCite 4.6 is the plugin's current conversion target. Compatibility with
 earlier or later DataCite schema versions is not implied.
 
+> [!IMPORTANT]
+> Starting with version 0.2.0, Python 3.10 support has been removed because it has
+> reached end of life (EOL). Python 3.15 is now supported.
+
 ## Usage
 
 Install the package, then invoke the plugin through the Transpiler-Mate CLI:

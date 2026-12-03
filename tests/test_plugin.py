@@ -14,11 +14,25 @@
 
 from __future__ import annotations
 
+from typing import TYPE_CHECKING
+
 import pytest
 from pydantic import AnyUrl
-from transpiler_mate.api import Organization, Person
+from transpiler_mate.api import (
+    Organization,
+    Person,
+    PluginFailureError,
+    SoftwareApplication,
+    TranspilerContext,
+)
 
-from cwl2datacite.plugin import _to_creator
+from cwl2datacite.plugin import CWL2DataCiteOptions, _to_contributor, _to_creator, cwl2datacite
+
+if TYPE_CHECKING:
+    from collections.abc import Callable
+    from pathlib import Path
+
+    from cwl2datacite.datacite_4_6_models import Creator
 
 
 @pytest.mark.parametrize(
@@ -61,3 +75,20 @@ def test_creator_preserves_scalar_identifiers_and_affiliations(
     assert affiliation.affiliation_identifier == "https://ror.org/12345"
     assert affiliation.affiliation_identifier_scheme == "ROR"
     assert affiliation.scheme_uri == AnyUrl("https://ror.org")
+
+
+@pytest.mark.parametrize("convert", [_to_creator, _to_contributor])
+def test_full_name_without_name_parts(convert: Callable[[Person], Creator]) -> None:
+    person = Person(name="Ada Lovelace", email="ada@example.org")
+    result = convert(person).model_dump(by_alias=True, exclude_none=True)
+    assert result["name"] == "Ada Lovelace"
+    assert "givenName" not in result
+    assert "familyName" not in result
+
+
+def test_missing_publisher_is_rejected_before_writing(tmp_path: Path) -> None:
+    metadata = SoftwareApplication.model_construct(publisher=None)
+    context = TranspilerContext.model_construct(metadata=metadata)
+    with pytest.raises(PluginFailureError, match=r"requires SoftwareApplication\.publisher"):
+        cwl2datacite.execute(context, CWL2DataCiteOptions(output=tmp_path / "datacite.json"))
+    assert not (tmp_path / "datacite.json").exists()
