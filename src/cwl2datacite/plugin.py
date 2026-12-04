@@ -33,6 +33,7 @@ from transpiler_mate.api import (
     Organization,
     Person,
     PluginExecutionError,
+    PluginFailureError,
     SoftwareApplication,
     transpiler_plugin,
 )
@@ -118,9 +119,7 @@ def _to_contributor(author: Person | ContributorRole) -> Contributor:
     contributor: Contributor = Contributor(
         contributor_type=contributor_type,
         name_type=NameType.PERSONAL,
-        name=f"{author.family_name}, {author.given_name}",
-        given_name=author.given_name,
-        family_name=author.family_name,
+        name=author.full_name,
     )
 
     _finalize(author=author, creator=contributor)
@@ -134,9 +133,7 @@ def _to_creator(author: Person | AuthorRole) -> Creator:
 
     creator: Creator = Creator(
         name_type=NameType.PERSONAL,
-        name=f"{author.family_name}, {author.given_name}",
-        given_name=author.given_name,
-        family_name=author.family_name,
+        name=author.full_name,
     )
 
     _finalize(author=author, creator=creator)
@@ -156,7 +153,7 @@ def _finalize(author: Person | Organization, creator: Creator) -> None:
             )
         ]
 
-    if isinstance(author, Person):
+    if isinstance(author, Person) and author.affiliation is not None:
         creator.affiliation = []
         for affiliation in (
             author.affiliation if isinstance(author.affiliation, list) else [author.affiliation]
@@ -178,8 +175,15 @@ def _finalize(author: Person | Organization, creator: Creator) -> None:
     options_model=CWL2DataCiteOptions,
 )
 def cwl2datacite(context: TranspilerContext, options: CWL2DataCiteOptions) -> None:
-    """CWL 2 DataCite Transpiler-Mate Plugin."""
+    """Export DataCite metadata.
+
+    Raises:
+        PluginFailureError: If the required publisher is absent.
+    """
     metadata_source: SoftwareApplication = context.metadata
+
+    if metadata_source.publisher is None:
+        raise PluginFailureError("DataCite requires SoftwareApplication.publisher.")
 
     try:
         datacite_attributes: DataCiteAttributes = DataCiteAttributes(

@@ -33,6 +33,11 @@ Use these docs by intent:
 - [Reference](reference/index.md): look up commands, APIs, and configuration.
 - [Explanation](explanation/index.md): understand design decisions and concepts.
 
+!!! important "Python version support"
+
+    Starting with version 0.2.0, Python 3.10 support has been removed because it has
+    reached end of life (EOL). Python 3.15 is now supported.
+
 ## Quick start
 
 ```bash
